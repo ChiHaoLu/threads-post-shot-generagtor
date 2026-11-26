@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Threads 貼文截圖產生器</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧵</text></svg>" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="hero">
+        <h1>Threads 貼文截圖產生器</h1>
+        <p>貼上 Threads 貼文或留言的網址，下載截圖，並複製資料來源連結。貼文之後被下架，你手上的截圖和連結還在。</p>
+      </header>
+
+      <form id="form" class="url-form">
+        <input
+          id="url"
+          type="url"
+          required
+          placeholder="https://www.threads.com/@username/post/XXXXXXXXXXX"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="submit" id="go">產生</button>
+      </form>
+      <p id="status" class="status" role="status"></p>
+
+      <section id="result" class="result" hidden>
+        <div class="options">
+          <label>時間
+            <select id="opt-time">
+              <option value="relative">相對（4d）</option>
+              <option value="date">日期</option>
+              <option value="datetime">日期＋時間</option>
+              <option value="none">不顯示</option>
+            </select>
+          </label>
+          <label>樣式
+            <select id="opt-theme">
+              <option value="gray">灰底</option>
+              <option value="white">白底</option>
+              <option value="dark">深色</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="opt-actions" checked /> 互動數</label>
+          <label class="check" id="opt-parent-wrap" hidden><input type="checkbox" id="opt-parent" checked /> 顯示原貼文</label>
+        </div>
+
+        <div class="preview-wrap">
+          <div id="preview"></div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="download" class="primary">下載 JPG</button>
+          <button type="button" id="copy-image">複製圖片</button>
+        </div>
+
+        <div class="source">
+          <div class="source-head">
+            <span>資料來源連結</span>
+            <button type="button" id="copy-source">複製</button>
+          </div>
+          <textarea id="source-text" rows="2" spellcheck="false"></textarea>
+          <details>
+            <summary>自訂格式</summary>
+            <input id="source-template" type="text" spellcheck="false" />
+            <p class="hint">可用 <code>{user}</code>（帳號）、<code>{url}</code>（貼文網址）、<code>{date}</code>（發文日期）。</p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
