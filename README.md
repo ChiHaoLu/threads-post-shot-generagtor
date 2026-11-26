@@ -16,13 +16,14 @@
 - 時間顯示：相對時間（4d）、日期、日期＋時間、不顯示
 - 樣式：灰底、白底、深色
 - 資料來源格式可自訂，支援 `{user}`、`{url}`、`{date}`，設定存在瀏覽器
+- 支援分享連結 `https://www.threads.com/share/XXXXXXXX`（會自動轉成原貼文網址）
 - 支援 `?url=` 直接帶入，例如 `/?url=https://www.threads.com/@zuck/post/...`
 
 ## 運作方式
 
 Threads 不允許瀏覽器跨網域讀取，所以有兩支很小的 API 代理：
 
-- `GET /api/embed?url=…`：抓 Threads 官方 embed 頁面（`/@user/post/CODE/embed`）的 HTML，只接受 threads.com／threads.net 貼文網址
+- `GET /api/embed?url=…`：抓 Threads 官方 embed 頁面（`/@user/post/CODE/embed`）的 HTML，只接受 threads.com／threads.net 貼文網址或 `/share/` 分享連結（會先跟隨轉址找到原貼文）
 - `GET /api/media?url=…`：轉送頭像、圖片、影片，只接受 `cdninstagram.com`／`fbcdn.net`
 
 前端用 `DOMParser` 解析 embed HTML，自己畫出卡片，再用 [html-to-image](https://github.com/bubkoo/html-to-image) 輸出成 JPG。

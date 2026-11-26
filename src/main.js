@@ -52,7 +52,10 @@ function parseUrl(input) {
     const u = new URL(input.trim());
     if (!/^(www\.)?threads\.(com|net)$/i.test(u.hostname)) return null;
     const m = u.pathname.match(/^\/@([A-Za-z0-9._]+)\/post\/([A-Za-z0-9_-]+)/);
-    return m ? { username: m[1], code: m[2] } : null;
+    if (m) return { username: m[1], code: m[2] };
+    // share links (https://www.threads.com/share/XXXX) are resolved by the server
+    if (/^\/share\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)) return { share: true };
+    return null;
   } catch {
     return null;
   }
@@ -86,8 +89,25 @@ function render() {
       showActions: ui.actions.checked,
     })
   );
+  fitPreview();
   updateSource();
 }
+
+// Shrink the on-screen preview on narrow screens. The card itself keeps its
+// fixed width, so the exported JPG is always the same size.
+function fitPreview() {
+  const card = ui.preview.firstElementChild;
+  if (!card) return;
+  ui.preview.style.transform = '';
+  ui.preview.style.height = '';
+  const available = ui.preview.parentElement.clientWidth - 2 * parseFloat(getComputedStyle(ui.preview.parentElement).paddingLeft);
+  const scale = Math.min(1, available / card.offsetWidth);
+  if (scale < 1) {
+    ui.preview.style.transform = `scale(${scale})`;
+    ui.preview.style.height = `${card.offsetHeight * scale}px`;
+  }
+}
+window.addEventListener('resize', fitPreview);
 
 function updateSource() {
   if (!state) return;
@@ -103,7 +123,10 @@ function updateSource() {
 async function load(input) {
   const parsed = parseUrl(input);
   if (!parsed) {
-    setStatus('請貼上 Threads 貼文網址，例如 https://www.threads.com/@username/post/XXXXXXXX', 'error');
+    setStatus(
+      '請貼上 Threads 貼文網址，例如 https://www.threads.com/@username/post/XXXXXXXX 或 https://www.threads.com/share/XXXXXXXX',
+      'error'
+    );
     return;
   }
   ui.go.disabled = true;
@@ -114,16 +137,18 @@ async function load(input) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `伺服器回應 ${res.status}`);
     }
+    // the server reports which post it fetched (needed for /share/ links)
+    const code = res.headers.get('x-threads-code') || parsed.code;
     const posts = parseEmbed(await res.text());
     setStatus('載入圖片中…');
     await hydratePosts(posts);
 
     // the last block is the post the URL points at; trust the page for the username
-    const username = posts[posts.length - 1].username || parsed.username;
+    const username = posts[posts.length - 1].username || res.headers.get('x-threads-user') || parsed.username;
     state = {
       username,
-      code: parsed.code,
-      url: `https://www.threads.com/@${username}/post/${parsed.code}`,
+      code,
+      url: `https://www.threads.com/@${username}/post/${code}`,
       posts,
     };
     ui.parentWrap.hidden = posts.length < 2;

@@ -28,6 +28,24 @@ export function parseThreadsUrl(input) {
   return { username: m[1], code: m[2] };
 }
 
+/** Is this a share link like https://www.threads.com/share/F693gyv5M ? */
+export function isShareUrl(input) {
+  try {
+    const url = new URL(String(input).trim());
+    return THREADS_HOST.test(url.hostname) && /^\/share\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/** Follow a /share/ link's redirect to the real /@user/post/CODE URL. */
+async function resolveShareUrl(input) {
+  const url = new URL(String(input).trim());
+  const res = await fetch(`https://www.threads.com${url.pathname}`, { redirect: 'manual' });
+  const location = res.headers.get('location');
+  return location ? parseThreadsUrl(new URL(location, 'https://www.threads.com').href) : null;
+}
+
 function json(status, body) {
   return new Response(JSON.stringify(body), {
     status,
@@ -35,10 +53,21 @@ function json(status, body) {
   });
 }
 
-/** GET /api/embed?url=<threads post url>  →  raw embed HTML (text/html) */
+/**
+ * GET /api/embed?url=<threads post url or /share/ link>  →  raw embed HTML (text/html)
+ * The resolved post is reported in the x-threads-user / x-threads-code headers.
+ */
 export async function handleEmbed(requestUrl) {
   const target = new URL(requestUrl).searchParams.get('url');
-  const parsed = parseThreadsUrl(target);
+  let parsed = parseThreadsUrl(target);
+  if (!parsed && isShareUrl(target)) {
+    try {
+      parsed = await resolveShareUrl(target);
+    } catch (err) {
+      return json(502, { error: `無法解析分享連結：${err.message}` });
+    }
+    if (!parsed) return json(404, { error: '分享連結沒有指向任何貼文（可能已失效）' });
+  }
   if (!parsed) return json(400, { error: '不是有效的 Threads 貼文網址' });
 
   const embedUrl = `https://www.threads.com/@${parsed.username}/post/${parsed.code}/embed`;
@@ -61,6 +90,9 @@ export async function handleEmbed(requestUrl) {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'public, max-age=300',
+      // tells the frontend which post this was (matters for /share/ links)
+      'x-threads-user': parsed.username,
+      'x-threads-code': parsed.code,
     },
   });
 }

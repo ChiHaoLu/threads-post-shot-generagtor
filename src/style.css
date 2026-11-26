@@ -127,9 +127,12 @@ button.primary:hover,
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 24px;
-  overflow-x: auto;
+  overflow: hidden;
   display: flex;
   justify-content: center;
+}
+#preview {
+  transform-origin: top center;
 }
 
 .actions {
@@ -349,7 +352,6 @@ button.primary:hover,
 
 @media (max-width: 640px) {
   .preview-wrap {
-    justify-content: flex-start;
     padding: 12px;
   }
 }
